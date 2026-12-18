@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Agent Studio · V14.2</title>
+  <link rel="icon" href="/assets/studio.svg?v=2" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/studio.css">
+  <script type="module" src="/assets/studio.js"></script>
+</head>
+<body>
+  <div class="shell" id="shell">
+    <aside class="sidebar" id="sidebar" aria-label="会话管理">
+      <div class="splitter" role="separator" aria-label="会话栏宽度" aria-controls="sidebar" aria-orientation="vertical" tabindex="0" title="拖动或按左右方向键调整宽度"></div>
+      <div class="brand"><img src="/assets/studio.svg?v=2" alt=""><div><strong>Agent Studio</strong><small>本地优先工作台</small></div></div>
+      <button class="new" id="new"><span aria-hidden="true">＋</span> 新建对话</button>
+      <div class="side-label"><span id="list-label">最近会话</span><button class="text" id="archives">归档</button></div>
+      <nav id="conversations" aria-label="会话"></nav>
+      <footer><button class="text" id="platform">平台</button><span class="version">V14.2</span></footer>
+    </aside>
+    <div class="desk">
+      <header class="top">
+        <div class="top-left"><button id="menu" class="icon mobile" aria-controls="sidebar" aria-expanded="false" aria-label="会话菜单">☰</button>
+          <div class="model-picker"><label class="sr" for="model">模型</label><select id="model"><option>加载模型…</option></select>
+            <button id="connection" class="connection" aria-live="polite" title="重新检测模型"><i></i><span id="connection-text">未检测</span></button>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button id="theme" class="icon" aria-label="切换浅色或深色主题" title="切换主题">◐</button>
+          <button id="jobs-tab" class="action">任务中心</button>
+          <button id="memory-tab" class="action" aria-controls="inspector" aria-expanded="false">记忆</button>
+          <button id="run-tab" class="action" aria-controls="inspector" aria-expanded="false">运行详情</button>
+        </div>
+      </header>
+      <div class="content">
+        <main class="chat" aria-label="对话">
+          <div id="error" role="status" hidden></div>
+          <div id="timeline" class="timeline" aria-label="消息">
+            <div id="welcome" class="welcome">
+              <div class="welcome-mark"><img src="/assets/studio.svg?v=2" alt=""></div>
+
+              <h1>今天要完成什么？</h1>
+              <p>输入任务，或选择一个示例开始。</p>
+              <div class="ideas" aria-label="示例任务">
+                <button data-prompt="请实际运行 Python，打印 6 × 7 的结果。"><strong>运行 Python</strong><small>执行脚本并查看真实输出</small></button>
+                <button data-prompt="请搜索 Python 官方 unittest 文档，打开结果后总结正文。"><strong>搜索网页</strong><small>检索来源并核对网页正文</small></button>
+                <button data-prompt="我之前对报告的长期偏好是什么？"><strong>回顾偏好</strong><small>查看与本轮相关的历史记忆</small></button>
+              </div>
+            </div>
+            <div class="messages" id="messages"></div>
+          </div>
+          <div class="compose-area">
+            <form class="composer" id="composer">
+              <div class="permission-bar">
+                <label for="agent-mode">Agent 模式</label>
+                <select id="agent-mode">
+                  <option value="general">通用 Agent</option>
+                  <option value="paper_review">论文审校</option>
+                </select>
+                <label for="permission-mode">权限</label>
+                <select id="permission-mode">
+                  <option value="restricted">受限</option>
+                  <option value="workspace" disabled>工作区</option>
+                  <option value="full-access" disabled>完全开放</option>
+                </select>
+                <span id="permission-status" aria-live="polite"></span>
+                <button id="permission-revoke" type="button" class="text" hidden>撤销授权</button>
+                <label id="project-verification-label" hidden><input type="checkbox" id="project-verification">
+                  要求运行项目验收</label>
+                <label for="loop-version">执行方式</label>
+                <select id="loop-version">
+                  <option value="">服务默认</option><option value="v1">V1 基线</option>
+                  <option value="v2">V2 证据保留</option><option value="v2.1">V2.1 样例记忆</option><option value="v3">V3 执行与复核</option>
+                  <option value="v4">V4 分组记忆</option>
+                </select>
+                <label id="check-file-label" hidden>验收清单（可选 JSON）
+                  <input type="file" id="check-file" accept=".json,application/json">
+                </label>
+              </div>
+              <div id="paper-actions" hidden>
+                <select id="paper-action" aria-label="审校操作">
+                  <option value="auto">新附件审校 / 输入继续</option>
+                  <option value="incremental">上传修订全文 · 增量事实核验</option>
+                  <option value="scope">从下一批修改范围</option>
+                  <option value="restart">从头重新审校</option>
+                  <option value="recheck">复查指定单元</option>
+                </select>
+                <input id="paper-unit" type="number" min="1" placeholder="单元编号" hidden>
+                <label><input type="checkbox" id="paper-deep">独立二读</label>
+                <label><input type="checkbox" id="paper-auto">前台自动续跑（需保持网页打开）</label>
+              </div>
+              <label id="paper-web-label" hidden>公开查证词（可选）
+                <input id="paper-web-query" maxlength="300" autocomplete="off" placeholder="公开论文题名、DOI 或技术术语">
+              </label>
+              <label id="classification-label" hidden>分类任务（可选）
+                <input id="classification-task" placeholder="已配置的任务 ID" maxlength="64" autocomplete="off">
+              </label>
+              <div id="rule-memory-fields" hidden>
+                <label>规则任务 <input id="rule-memory-task" maxlength="64" autocomplete="off"></label>
+                <label>证据对象 <input id="rule-memory-subject" maxlength="64" autocomplete="off"></label>
+              </div>
+              <label for="workdir" class="sr">本轮工作目录</label>
+              <input id="workdir" placeholder="本轮工作目录（可选，绝对路径）" maxlength="1024" autocomplete="off" hidden>
+              <label for="input" class="sr">发送消息</label>
+              <textarea id="input" placeholder="输入问题，或描述你想完成的任务…" rows="2" maxlength="12000" required></textarea>
+              <div class="compose-tools">
+                <input type="file" id="file-input" multiple hidden>
+                <button type="button" id="attach" class="tool-chip" title="上传文件（文本、PDF、Word、图片）">添加附件</button>
+                <label class="sr" for="skill-select">本轮启用的技能</label>
+                <select id="skill-select" class="tool-chip" title="本轮启用的技能" aria-label="本轮启用的技能"><option value="">不使用技能</option></select>
+                <button type="button" id="mcp-button" class="tool-chip" title="管理 MCP 连接">MCP 连接</button>
+                <span id="attach-status" class="tool-note" aria-live="polite"></span>
+              </div>
+              <div id="attachment-list" class="attachment-list" aria-live="polite"></div>
+              <div class="compose-bar"><button type="button" id="compact" class="tool-chip" aria-pressed="false" title="下一次发送时将历史对话改用本地摘要，保留原文供回查">压缩上下文</button><button type="button" class="tool-chip" id="enqueue" title="独立任务，仅使用本次输入和选定附件">后台运行</button><button type="submit" class="send" id="send">发送 <span aria-hidden="true">↑</span></button></div>
+            </form>
+            <div class="mode-note" id="mode-note"></div>
+          </div>
+        </main>
+        <aside id="inspector" class="inspector" aria-label="详细信息" hidden>
+      <div class="splitter" role="separator" aria-label="详情栏宽度" aria-controls="inspector" aria-orientation="vertical" tabindex="0" title="拖动或按左右方向键调整宽度"></div>
+          <div class="inspector-top"><div><h2 id="panel-title">运行详情</h2></div><button id="close-panel" class="icon" aria-label="关闭面板">×</button></div>
+          <div id="run-panel" class="panel"></div>
+          <div id="memory-panel" class="panel" hidden>
+            <section id="turn-memory"></section>
+            <div class="panel-heading"><h3>长期记忆库</h3><button id="refresh-memory" class="text">刷新</button></div>
+            <label class="sr" for="memory-search">搜索记忆</label><input id="memory-search" placeholder="搜索内容、类型或范围">
+            <div class="filters"><label class="sr" for="memory-filter">记忆状态</label><select id="memory-filter"><option value="">全部状态</option><option value="active">有效</option><option value="archived">已归档</option><option value="inactive">已停用</option></select>
+            <label class="sr" for="memory-kind">记忆类型</label><select id="memory-kind"><option value="">全部类型</option></select></div>
+            <div id="memory-list"></div>
+          </div>
+        </aside>
+      </div>
+    </div>
+    <button id="scrim" class="scrim" aria-label="关闭侧栏" hidden></button>
+  </div>
+  <dialog id="permission-dialog" aria-labelledby="permission-title">
+    <form id="permission-form">
+      <h2 id="permission-title"></h2>
+      <p id="permission-description"></p>
+      <label id="permission-root-label" for="permission-root">授权目录
+        <input id="permission-root" placeholder="D:/AgentWork" maxlength="1024" autocomplete="off">
+      </label>
+      <label id="permission-admin-label" for="permission-admin">管理员令牌
+        <input id="permission-admin" type="password" autocomplete="off" required>
+      </label>
+      <p id="permission-error" role="alert" hidden></p>
+      <div class="permission-actions">
+        <button id="permission-cancel" type="button">取消</button>
+        <button id="permission-confirm" type="submit" class="send">授权本会话</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="mcp-dialog" aria-labelledby="mcp-title">
+    <div class="mcp-body">
+      <h2 id="mcp-title">MCP 连接</h2>
+      <p class="mcp-hint">stdio 服务在本机启动进程，需要工作区或完全开放权限；http 服务在受限模式下也可用。</p>
+      <div id="mcp-list" class="mcp-list"></div>
+      <form id="mcp-form">
+        <label>名称 <input id="mcp-name" placeholder="filesystem" maxlength="48" autocomplete="off" required></label>
+        <label>方式
+          <select id="mcp-transport">
+            <option value="stdio">stdio（本地命令）</option>
+            <option value="http">http（远程地址）</option>
+          </select>
+        </label>
+        <label id="mcp-command-label">命令 <input id="mcp-command" placeholder="npx" autocomplete="off"></label>
+        <label id="mcp-args-label">参数 <input id="mcp-args" placeholder="-y @modelcontextprotocol/server-filesystem D:/work" autocomplete="off"></label>
+        <label id="mcp-url-label" hidden>地址 <input id="mcp-url" placeholder="https://example.com/mcp" autocomplete="off"></label>
+        <p id="mcp-error" class="mcp-error" role="alert" hidden></p>
+        <div class="permission-actions">
+          <button id="mcp-close" type="button">关闭</button>
+          <button type="submit" class="send">添加连接</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+  <dialog id="login"><form id="login-form">
+    <h2>登录工作台</h2><input id="access-key" required type="password" placeholder="个人访问令牌">
+    <button>登录</button><p id="login-error"></p></form></dialog>
+  <dialog id="platform-dialog">
+    <form method="dialog"><button>完成</button></form>
+    <h2>项目工作台</h2><span id="who"></span> <button id="logout">退出账户</button>
+    <p id="platform-error" role="alert"></p>
+    <label>当前项目 <select id="projects"></select></label>
+    <form id="projects-form"><input required name="name" maxlength="64" placeholder="新项目名称">
+      <button>创建并切换</button></form>
+    <h3>项目 Agent</h3><div id="role-list"></div>
+    <form id="agents-form"><input name="name" required maxlength="48" placeholder="角色名称">
+      <select name="model" id="role-model"><option value="inherit">沿用工作台模型</option></select>
+      <select name="tools"><option value="text">仅任务和交接文本</option><option value="selected">可读取选定附件</option></select>
+      <textarea required name="instructions" maxlength="2000" placeholder="职责、检查范围和交付要求"></textarea>
+      <button>注册 Agent</button></form>
+    <h3>通用后台任务 · 串行执行</h3>
+    <select id="first-role"></select> → <select id="second-role"></select> → <select id="third-role"></select>
+    <p>全部跳过时使用通用模式。角色仅可读所选附件、更新计划和提交结果。</p>
+    <h3>后台任务上限</h3>
+    <label>调用次数 <input type="number" min="1" id="max_calls" value="30"></label>
+    <label>其中远程 <input type="number" min="0" id="max_cloud_calls" value="0"></label>
+    <label>预估 Token <input type="number" min="1" id="token_budget" value="300000"></label>
+    <p>本页生效，刷新后重置。点击完成后在输入框填写任务，选择后台运行。</p>
+  </dialog>
+  <dialog id="jobs-dialog">
+    <header><strong>后台任务</strong><button id="jobs-close" class="action">关闭</button></header>
+    <p>仅使用本次输入与选定附件。关闭网页后继续，暂停和取消在当前节点结束后生效。</p>
+    <div id="jobs-list"></div><article id="jobs-result"></article>
+  </dialog>
+</body>
+</html>
